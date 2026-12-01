@@ -1,0 +1,96 @@
+<!-- 滑动审批卡片模板：原样用，只换 cards 数组 -->
+<!-- 规则：卡片高 340px、按钮 64px、完成页也 340px、按钮 Kubai 线性 2.5、滑动时卡片变很淡的绿 #f0fdf4 / 很淡的红 #fef2f2、备注必须存进 results.memo -->
+<div style="box-sizing:border-box;max-width:380px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;color:#1d1d1f;background:#f5f5f7;border-radius:24px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div id="progress" style="font-weight:800;font-size:20px;line-height:1.2"></div>
+<span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;display:inline-block;margin-top:6px"></span>
+</div>
+<div id="dots" style="display:flex;gap:6px;justify-content:center;margin:12px 0"></div>
+<div id="stack" style="position:relative;height:340px"></div>
+<div style="height:1px;background:#e5e5ea;margin:14px 0 12px"></div>
+<div style="display:flex;justify-content:space-between">
+<button id="btnNo" style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;border-radius:50%;border:2px solid #ef4444;background:#fff;display:flex;align-items:center;justify-content:center;padding:0"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M6.25 6.25L17.75 17.75M17.75 6.25L6.25 17.75" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button id="btnUndo" style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;border-radius:50%;border:2px solid #d1d1d6;background:#fff;display:flex;align-items:center;justify-content:center;padding:0"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M19.836 16.709A7.5 7.5 0 1 0 5.164 16.709" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.526 14.127L5.164 16.709L2.581 14.347" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button id="btnYes" style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;border-radius:50%;border:2px solid #22c55e;background:#fff;display:flex;align-items:center;justify-content:center;padding:0"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M4.25 11.782L9.691 17.224L19.75 6.176" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+</div>
+<script>
+(function(){
+const cards=[
+/* 只换这里：每条 {id:编号, title:"一句话标题", desc:"为什么待核", info:"（编号）· 所在文件"} */
+{id:0,title:"示例标题",desc:"示例原因。",info:"（0）· 示例文件"}
+];
+let state=window.hatchWidget.getState({index:0,results:[],done:false,completedAt:null,total:cards.length});
+const stack=document.getElementById('stack'),progress=document.getElementById('progress'),dots=document.getElementById('dots');
+function save(){window.hatchWidget.setState(state);}
+/* 卡片内检测：滑完那一刻就把 done=true + 完成时间写进状态，外面定时查这个标志就能知道做完了，不用数 index */
+function markDoneIfFinished(){if(state.index>=cards.length&&!state.done){state.done=true;state.completedAt=new Date().toISOString();save();}}
+function render(){
+const done=state.index>=cards.length;
+progress.textContent=done?'已完成':((state.index+1)+' / '+cards.length);
+dots.innerHTML='';
+cards.forEach(function(c,i){
+const s=document.createElement('span');
+const isCur=i===state.index;
+s.style.cssText='height:8px;border-radius:999px;background:'+(i<state.index?(state.results[i]&&state.results[i].decision==='keep'?'#22c55e':'#ef4444'):(isCur?'#f59e0b':'#d1d1d6'))+';width:'+(isCur?'24px':'8px');
+dots.appendChild(s);
+});
+stack.innerHTML='';
+if(done){
+markDoneIfFinished();
+const el=document.createElement('div');
+el.style.cssText='box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;border-radius:24px;text-align:center;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.06)';
+el.innerHTML='<div style="font-size:20px;font-weight:800">都看完了</div>';
+const b=document.createElement('button');
+b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28"><path d="M19.836 16.709A7.5 7.5 0 1 0 5.164 16.709" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.526 14.127L5.164 16.709L2.581 14.347" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+b.style.cssText='box-sizing:border-box;width:64px;height:64px;border-radius:50%;border:2px solid #d1d1d6;background:#fff;display:flex;align-items:center;justify-content:center';
+b.onclick=function(){state={index:0,results:[],done:false,completedAt:null,total:cards.length};save();render();};
+el.appendChild(b);stack.appendChild(el);return;
+}
+for(let i=Math.min(state.index+1,cards.length-1);i>=state.index;i--){
+const c=cards[i];const isTop=i===state.index;
+const el=document.createElement('div');
+el.style.cssText='box-sizing:border-box;position:absolute;inset:0;background:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,0.06);'+(isTop?'':'transform:scale('+(1-(i-state.index)*0.04)+') translateY('+((i-state.index)*10)+'px);opacity:0.6;');
+el.innerHTML='<div style="width:40px;height:4px;border-radius:999px;background:#e5e5ea;margin:0 auto"></div><div style="font-size:24px;font-weight:800;line-height:1.35;color:#1d1d1f">'+c.title+'</div><div style="font-size:14px;line-height:1.7;color:#6e6e73">'+c.desc+'</div><div style="background:#f5f5f7;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;color:#1d1d1f">'+c.info+'</div><textarea class="memo" rows="1" placeholder="想留一句话…" style="box-sizing:border-box;width:100%;padding:10px;border-radius:14px;border:1px solid #e5e5ea;background:#f5f5f7;color:#1d1d1f;font-size:14px;resize:none;touch-action:auto"></textarea>';
+if(isTop)attachDrag(el);
+stack.appendChild(el);
+}
+}
+let drag=null;
+function tint(el,dx){
+const a=Math.min(Math.abs(dx)/100,1);
+if(a===0){el.style.background='#fff';return;}
+if(dx>0){el.style.background='rgb('+Math.round(255-15*a)+','+Math.round(255-2*a)+','+Math.round(255-11*a)+')';}
+else{el.style.background='rgb('+Math.round(255-1*a)+','+Math.round(255-13*a)+','+Math.round(255-13*a)+')';}
+}
+function attachDrag(el){
+el.addEventListener('pointerdown',function(e){
+if(e.target.closest('textarea,input,button'))return;
+drag={x:e.clientX,y:e.clientY,dx:0};try{el.setPointerCapture(e.pointerId);}catch(_){} el.style.transition='none';
+});
+el.addEventListener('pointermove',function(e){
+if(!drag)return;drag.dx=e.clientX-drag.x;
+el.style.transform='translate('+drag.dx+'px,'+((e.clientY-drag.y)*0.25)+'px) rotate('+(drag.dx/22)+'deg)';
+tint(el,drag.dx);
+});
+function end(){
+if(!drag)return;const dx=drag.dx;drag=null;
+if(dx>100)decide('keep',el);
+else if(dx<-100)decide('delete',el);
+else{el.style.transition='transform .25s';el.style.transform='';el.style.background='#fff';}
+}
+el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function decide(decision,el){
+const memo=el?((el.querySelector('.memo')||{}).value||'').trim():'';
+if(el){el.style.transition='transform .25s';el.style.transform='translate('+(decision==='keep'?'420px':'-420px')+',0) rotate('+(decision==='keep'?'12deg':'-12deg')+')';el.style.opacity='0';}
+const card=cards[state.index];
+setTimeout(function(){state.results.push({id:card.id,decision:decision,memo:memo});state.index++;if(state.index>=cards.length){state.done=true;state.completedAt=new Date().toISOString();}save();render();},220);
+}
+document.getElementById('btnYes').onclick=function(){if(state.index<cards.length)decide('keep',stack.querySelector('div'));};
+document.getElementById('btnNo').onclick=function(){if(state.index<cards.length)decide('delete',stack.querySelector('div'));};
+document.getElementById('btnUndo').onclick=function(){if(!state.results.length)return;state.results.pop();state.index=Math.max(0,state.index-1);state.done=false;state.completedAt=null;save();render();};
+window.addEventListener('hatch-widget-state',function(e){if(e.detail&&e.detail.state){state=e.detail.state;render();}});
+render();
+})();
+</script>
